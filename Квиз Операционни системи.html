@@ -1,0 +1,445 @@
+<!doctype html>
+<html lang="bg">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Квиз Операционни системи</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&family=Unbounded:wght@500;700&display=swap">
+<style>
+/* Layout: една колона-карта, центрирана; екрани: вход → старт → въпроси → финал */
+:root {
+  --font-display: "Unbounded", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Manrope", "Segoe UI", system-ui, sans-serif;
+  --bg: #eef2f4;
+  --surface: #ffffff;
+  --fg: #14232b;
+  --muted: #5a6b74;
+  --line: #d3dde2;
+  --accent: #0b6e6e;
+  --accent-fg: #ffffff;
+  --accent-soft: #dff1f0;
+  --good: #1a7a3c;
+  --good-soft: #e1f4e7;
+  --bad: #b3261e;
+  --bad-soft: #fbe6e4;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1a1e; --surface: #16262c; --fg: #e8f0f2; --muted: #9db0b8; --line: #2a3f47;
+    --accent: #4fc3bd; --accent-fg: #07201f; --accent-soft: #19393b;
+    --good: #5fd486; --good-soft: #17341f; --bad: #ff8a80; --bad-soft: #3d1c1a;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1a1e; --surface: #16262c; --fg: #e8f0f2; --muted: #9db0b8; --line: #2a3f47;
+  --accent: #4fc3bd; --accent-fg: #07201f; --accent-soft: #19393b;
+  --good: #5fd486; --good-soft: #17341f; --bad: #ff8a80; --bad-soft: #3d1c1a;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--fg);
+  font-family: var(--font-body); font-size: 16px; line-height: 1.55;
+  padding-block: 20px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  min-height: 100vh;
+}
+.wrap { max-width: 640px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+.brand { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 13px; letter-spacing: .06em; text-transform: uppercase; font-weight: 600; }
+.brand b { color: var(--accent); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 24px; min-width: 0; }
+h1, h2 { font-family: var(--font-display); font-weight: 700; line-height: 1.2; margin: 0 0 12px; text-wrap: balance; }
+h1 { font-size: 24px; }
+h2 { font-size: 19px; }
+p { margin: 0 0 12px; }
+.muted { color: var(--muted); font-size: 14px; }
+form, .fields { display: flex; flex-direction: column; gap: 14px; }
+label.f { display: flex; flex-direction: column; gap: 6px; font-weight: 600; font-size: 14px; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+input[type=text], input[type=email], input[type=number] {
+  font: inherit; color: var(--fg); background: var(--bg); border: 1.5px solid var(--line);
+  border-radius: 10px; padding: 11px 12px; width: 100%; min-width: 0;
+}
+input:focus-visible, button:focus-visible, .opt:focus-within, .av:focus-within { outline: 3px solid var(--accent); outline-offset: 2px; }
+.err { color: var(--bad); font-size: 14px; font-weight: 600; min-height: 1.2em; margin: 0; }
+button.btn {
+  font: inherit; font-weight: 800; background: var(--accent); color: var(--accent-fg);
+  border: 0; border-radius: 10px; padding: 13px 18px; cursor: pointer;
+}
+button.btn.ghost { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
+button.btn:disabled { opacity: .45; cursor: not-allowed; }
+.avs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.av { position: relative; border: 1.5px solid var(--line); border-radius: 12px; background: var(--bg); aspect-ratio: 1; display: grid; place-items: center; font-size: 26px; cursor: pointer; }
+.av input { position: absolute; opacity: 0; inset: 0; cursor: pointer; }
+.av:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; font-size: 14px; font-weight: 600; color: var(--muted); }
+.bar { height: 8px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .3s; }
+.tag { display: inline-block; font-size: 12px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; padding: 3px 9px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); margin-bottom: 10px; }
+.q { font-size: 18px; font-weight: 800; margin: 0 0 16px; text-wrap: pretty; }
+.opts { display: flex; flex-direction: column; gap: 10px; }
+.opt { display: flex; align-items: flex-start; gap: 12px; border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; cursor: pointer; background: var(--bg); min-width: 0; }
+.opt input { margin-top: 4px; accent-color: var(--accent); width: 18px; height: 18px; flex: none; }
+.opt span { min-width: 0; overflow-wrap: anywhere; }
+.opt.sel { border-color: var(--accent); background: var(--accent-soft); }
+.opt.ok { border-color: var(--good); background: var(--good-soft); }
+.opt.no { border-color: var(--bad); background: var(--bad-soft); }
+.opt .mark { margin-left: auto; font-weight: 800; flex: none; }
+.opt.ok .mark { color: var(--good); }
+.opt.no .mark { color: var(--bad); }
+.fb { font-weight: 700; margin: 14px 0 0; }
+.fb.ok { color: var(--good); } .fb.no { color: var(--bad); }
+.actions { margin-top: 18px; display: flex; gap: 10px; flex-wrap: wrap; }
+.who { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+.who .big { font-size: 40px; line-height: 1; }
+.score { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0 20px; }
+.stat { border: 1.5px solid var(--line); border-radius: 12px; padding: 14px; background: var(--bg); }
+.stat small { display: block; color: var(--muted); font-weight: 600; font-size: 13px; }
+.stat strong { font-family: var(--font-display); font-size: 30px; font-variant-numeric: tabular-nums; }
+.stat.grade strong { color: var(--accent); }
+.rev { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.rev li { border: 1.5px solid var(--line); border-radius: 12px; padding: 12px 14px; font-size: 15px; }
+.rev b { display: block; margin-bottom: 4px; }
+.rev .good { color: var(--good); font-weight: 700; }
+.jokers { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 16px; }
+.jk { font: inherit; font-weight: 800; font-size: 14px; color: var(--accent); background: var(--accent-soft); border: 1.5px solid var(--accent); border-radius: 10px; padding: 9px 6px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 1px; line-height: 1.25; }
+.jk small { font-weight: 600; font-size: 11px; color: var(--muted); }
+.jk.on { background: var(--accent); color: var(--accent-fg); }
+.jk.on small { color: var(--accent-fg); }
+.jk:disabled { opacity: .45; cursor: not-allowed; }
+.hint { background: var(--accent-soft); border-radius: 10px; padding: 10px 14px; margin: 0 0 14px; font-size: 15px; }
+.opt.dead { border-color: var(--bad); background: var(--bad-soft); opacity: .65; cursor: not-allowed; }
+.note { font-weight: 700; color: var(--accent); margin: 14px 0 0; }
+.share { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.qr { background: #ffffff; padding: 12px; border-radius: 12px; line-height: 0; border: 1px solid var(--line); max-width: 100%; }
+.qr img, .qr canvas { max-width: 100%; height: auto; }
+.sharetxt { flex: 1 1 200px; min-width: 0; }
+.url { font-size: 13px; color: var(--muted); overflow-wrap: anywhere; user-select: all; margin: 0; }
+@media (max-width: 440px) {
+  .card { padding: 18px; }
+  .jk { font-size: 13px; }
+  .row { grid-template-columns: 1fr; }
+  .avs { grid-template-columns: repeat(3, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .bar i { transition: none; } }
+</style>
+
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><b>ПГМТ Пловдив</b> · Информационни технологии</div>
+  <div id="app"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script>
+var GAME_URL = "";
+var DOMAIN = "pgmtplovdiv.info";
+var AVATARS = ["🦉", "🦊", "🐼", "🐙", "🦄", "🐢"];
+
+var QUESTIONS = [
+  { t: "Какво трябва да направи ОС, ако дадена програма спре да работи?",
+    o: ["Да рестартира целия компютър", "Да изтрие програмата", "Да продължи да функционира нормално", "Да изключи компютъра"], c: [2] },
+  { t: "Кое изискване гарантира, че един потребител няма достъп до личните файлове на друг без разрешение?",
+    o: ["Защита", "Бързодействие", "Преносимост", "Съвместимост"], c: [0] },
+  { t: "Какво трябва да се случи с файл, преместен в кошчето?",
+    o: ["Изтрива се безвъзвратно", "Премахва се от папката, но може да бъде възстановен", "Остава в папката и се копира в кошчето", "Копира се на друг диск"], c: [1] },
+  { t: "Кой режим на работа често предпочитат системните администратори?",
+    o: ["Графичен", "Докосване", "Команден", "Гласов"], c: [2] },
+  { t: "Кое изискване се отнася до свързване на нов принтер чрез подходящ драйвер?",
+    o: ["Преносимост", "Разширяемост", "Гъвкавост", "Предсказуемост"], c: [1] },
+  { t: "Кое изискване позволява на една ОС да има версии за различни видове компютри и устройства?",
+    o: ["Надеждност", "Удобство", "Защита", "Преносимост"], c: [3] },
+  { t: "Кое изискване позволява на потребителя да продължи да ползва старите си програми след преминаване към нова версия на ОС?",
+    o: ["Съвместимост", "Бързодействие", "Гъвкавост", "Защита"], c: [0] },
+  { t: "Какво се иска от ОС по отношение на бързодействието и ефективността?",
+    o: ["Да заема колкото се може повече оперативна памет", "Да не заема прекалено много памет и да не натоварва излишно процесора", "Да изключва приложенията, които не се ползват", "Да работи само в команден режим"], c: [1] },
+  { t: "Кое е пример за гъвкавост на ОС?",
+    o: ["Възстановяване на файл от кошчето", "Работа със 64-битови архитектури", "Смяна на фона на работния плот, езика и размера на текста", "Добавяне на нов драйвер"], c: [2] },
+  { t: "Какво е противоречието между гъвкавостта и сигурността?",
+    o: ["Колкото повече настройки, толкова по-бърза е системата", "Колкото повече настройки, толкова по-трудно се гарантира сигурността", "Колкото повече настройки, толкова по-малко памет се заема", "Колкото повече настройки, толкова по-лесна е преносимостта"], c: [1] },
+  { t: "Кои две неща трябва да прави ОС, за да бъде надеждна и стабилна?",
+    o: ["Да открива причините за възникнали проблеми", "Да променя фона на работния плот", "Да поддържа само 32-битови архитектури", "Да разполага със средства за отстраняване на проблемите и възстановяване на работата"], c: [0, 3] },
+  { t: "Кои две неща са част от преносимостта?",
+    o: ["Графични ефекти", "Поддръжка на 32-битови и 64-битови архитектури", "Език за програмиране от високо ниво, например C", "Добавяне на нови принтери"], c: [1, 2] },
+  { t: "Кои две твърдения за защитата са верни?",
+    o: ["ОС защитава собствения си код от зловреден софтуер и неоторизиран достъп", "Всяка програма може да променя системния код", "ОС ограничава достъпа на потребителските програми една до друга", "Потребителите имат достъп до файловете си помежду си без разрешение"], c: [0, 2] }
+];
+
+var HINTS = [
+  "Виж раздел 2.1: какво се случва със системата при срив на отделна програма.",
+  "Виж раздел 2.2: кой има право да вижда личните файлове.",
+  "Виж раздел 2.3: примерът с кошчето.",
+  "Виж раздел 2.4: кои хора предпочитат да въвеждат команди.",
+  "Виж раздел 2.7: примерът с нов хардуер.",
+  "Виж раздел 2.8: думата „пренася“ е в самото определение.",
+  "Виж раздел 2.9: какво става със старите програми при нова версия.",
+  "Виж раздел 2.5: последната точка от списъка.",
+  "Виж раздел 2.6: примерът в края на раздела.",
+  "Виж раздел 3: първото противоречие.",
+  "Виж раздел 2.1: отговорите са точки от списъка.",
+  "Виж раздел 2.8: два от пунктовете в списъка.",
+  "Виж раздел 2.2: два от пунктовете в списъка."
+];
+
+var LETTERS = ["А", "Б", "В", "Г"];
+var MAX = QUESTIONS.reduce(function (s, q) { return s + q.c.length; }, 0);
+
+var S = { screen: "login", email: "", name: "", cls: "", num: "", av: 0, i: 0, sel: [], checked: false, pts: 0, wrong: [],
+  j: { fifty: 0, hint: false, second: false }, hidden: [], hintOn: false, armed: false, dead: [], note: "" };
+var app = document.getElementById("app");
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+  });
+}
+
+function grade(p) {
+  if (p <= 3) return 2;
+  return Math.min(6, 3.25 + 0.25 * (p - 4));
+}
+function gradeWord(g) {
+  if (g < 3) return "Слаб";
+  if (g < 3.5) return "Среден";
+  if (g < 4.5) return "Добър";
+  if (g < 5.5) return "Мн. добър";
+  return "Отличен";
+}
+
+function render() {
+  if (S.screen === "login") return renderLogin();
+  if (S.screen === "start") return renderStart();
+  if (S.screen === "quiz") return renderQuiz();
+  return renderFinal();
+}
+
+function renderLogin() {
+  app.innerHTML =
+    '<div class="card">' +
+    '<h1>Квиз: Изисквания към операционните системи</h1>' +
+    '<p>13 въпроса по урока. Имаш жокери: 50/50 (два пъти), Подсказка и Втори шанс (по веднъж). Верен отговор с жокер носи половината точки. Влез с училищния си имейл, за да започнеш.</p>' +
+    '<form id="f-login" novalidate>' +
+    '<label class="f">Имейл<input id="email" type="email" inputmode="email" autocomplete="email" placeholder="име@' + DOMAIN + '" value="' + esc(S.email) + '"></label>' +
+    '<p class="err" id="err" role="alert"></p>' +
+    '<button class="btn" type="submit">Вход</button>' +
+    '<p class="muted">Достъп имат само акаунти от ' + DOMAIN + '.</p>' +
+    '</form></div>' + shareCard();
+  drawQR();
+  document.getElementById("f-login").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var v = document.getElementById("email").value.trim();
+    var ok = /^[^\s@]+@pgmtplovdiv\.info$/i.test(v);
+    if (!ok) {
+      document.getElementById("err").textContent = "Използвай имейл от домейна " + DOMAIN + ".";
+      return;
+    }
+    S.email = v; S.screen = "start"; render();
+  });
+}
+
+function renderStart() {
+  var avs = AVATARS.map(function (a, k) {
+    return '<label class="av"><input type="radio" name="av" value="' + k + '"' + (S.av === k ? " checked" : "") + ' aria-label="Аватар ' + (k + 1) + '"><span aria-hidden="true">' + a + '</span></label>';
+  }).join("");
+  app.innerHTML =
+    '<div class="card">' +
+    '<h1>Кой играе?</h1>' +
+    '<p class="muted">Влязъл като ' + esc(S.email) + '</p>' +
+    '<form id="f-start" novalidate>' +
+    '<label class="f">Име<input id="name" type="text" autocomplete="name" value="' + esc(S.name) + '"></label>' +
+    '<div class="row">' +
+    '<label class="f">Клас<input id="cls" type="text" placeholder="напр. 10а" value="' + esc(S.cls) + '"></label>' +
+    '<label class="f">Номер<input id="num" type="number" min="1" max="40" inputmode="numeric" value="' + esc(S.num) + '"></label>' +
+    '</div>' +
+    '<div><div class="muted" style="font-weight:600;margin-bottom:8px">Избери аватар</div><div class="avs">' + avs + '</div></div>' +
+    '<p class="err" id="err" role="alert"></p>' +
+    '<button class="btn" type="submit">Старт</button>' +
+    '</form></div>';
+  document.getElementById("f-start").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var n = document.getElementById("name").value.trim();
+    var c = document.getElementById("cls").value.trim();
+    var m = document.getElementById("num").value.trim();
+    if (!n || !c || !m) {
+      document.getElementById("err").textContent = "Попълни име, клас и номер.";
+      return;
+    }
+    var chosen = document.querySelector('input[name="av"]:checked');
+    S.name = n; S.cls = c; S.num = m; S.av = chosen ? +chosen.value : 0;
+    S.i = 0; resetQ(); S.pts = 0; S.wrong = []; S.j = { fifty: 0, hint: false, second: false };
+    S.screen = "quiz"; render();
+  });
+}
+
+function renderQuiz() {
+  var q = QUESTIONS[S.i];
+  var multi = q.c.length > 1;
+  var pct = Math.round((S.i / QUESTIONS.length) * 100);
+  var opts = q.o.map(function (txt, k) {
+    if (S.hidden.indexOf(k) > -1) return "";
+    var cls = "opt", mark = "";
+    var picked = S.sel.indexOf(k) > -1;
+    if (S.checked) {
+      var right = q.c.indexOf(k) > -1;
+      if (right) { cls += " ok"; mark = '<span class="mark">✓ верен</span>'; }
+      else if (picked) { cls += " no"; mark = '<span class="mark">✗ грешен</span>'; }
+    } else if (S.dead.indexOf(k) > -1) { cls += " dead"; mark = '<span class="mark">✗ грешен</span>'; }
+    else if (picked) cls += " sel";
+    return '<label class="' + cls + '"><input type="' + (multi ? "checkbox" : "radio") + '" name="o" value="' + k + '"' + (picked ? " checked" : "") + (S.checked || S.dead.indexOf(k) > -1 ? " disabled" : "") + '><span><b>' + LETTERS[k] + ')</b> ' + esc(txt) + '</span>' + mark + '</label>';
+  }).join("");
+
+  var fb = "", action;
+  if (S.checked) {
+    var earned = isRight(q) ? q.c.length * (S.jq ? 0.5 : 1) : 0;
+    fb = '<p class="fb ' + (earned ? "ok" : "no") + '">' + (earned ? "Вярно! +" + fmt(earned) + " т." + (S.jq ? " Ползвал си жокер, затова получаваш половината точки." : "") : "Не е вярно. 0 точки.") + '</p>';
+    action = '<button class="btn" id="next">' + (S.i === QUESTIONS.length - 1 ? "Виж резултата" : "Следващ въпрос") + '</button>';
+  } else {
+    action = '<button class="btn" id="check"' + (S.sel.length === q.c.length ? "" : " disabled") + '>Потвърди</button>';
+  }
+
+  app.innerHTML =
+    '<div class="top"><span><span aria-hidden="true">' + AVATARS[S.av] + '</span> ' + esc(S.name) + '</span><span>Въпрос ' + (S.i + 1) + ' от ' + QUESTIONS.length + ' · ' + fmt(S.pts) + ' т.</span></div>' +
+    '<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + pct + '"><i style="width:' + pct + '%"></i></div>' +
+    '<div class="card">' + jokerBar() +
+    '<span class="tag">' + (multi ? "2 верни отговора · 2 т." : "1 верен отговор · 1 т.") + '</span>' +
+    '<p class="q">' + esc(q.t) + '</p>' +
+    (S.hintOn ? '<p class="hint"><b>Подсказка:</b> ' + esc(HINTS[S.i]) + '</p>' : "") +
+    '<div class="opts">' + opts + '</div>' + (S.note ? '<p class="note">' + S.note + '</p>' : "") +
+    (S.jq && !S.checked ? '<p class="muted" style="margin:6px 0 0">С жокер верният отговор носи половината точки.</p>' : "") + fb +
+    '<div class="actions">' + action + '</div></div>';
+
+  wireJokers();
+
+  if (!S.checked) {
+    var inputs = app.querySelectorAll('input[name="o"]');
+    Array.prototype.forEach.call(inputs, function (inp) {
+      inp.addEventListener("change", function () {
+        var k = +inp.value;
+        if (multi) {
+          var at = S.sel.indexOf(k);
+          if (at > -1) S.sel.splice(at, 1);
+          else if (S.sel.length < q.c.length) S.sel.push(k);
+        } else S.sel = [k];
+        renderQuiz();
+        var again = app.querySelector('input[value="' + k + '"]');
+        if (again) again.focus();
+      });
+    });
+    document.getElementById("check").addEventListener("click", function () {
+      if (isRight(q)) { S.pts += q.c.length * (S.jq ? 0.5 : 1); S.checked = true; S.note = ""; }
+      else if (S.armed) {
+        S.dead = S.dead.concat(S.sel.filter(function (k) { return q.c.indexOf(k) === -1; }));
+        S.sel = []; S.armed = false;
+        S.note = "Грешно, но имаш втори шанс. Опитай пак!";
+      } else { S.checked = true; S.note = ""; S.wrong.push(S.i); }
+      renderQuiz();
+    });
+  } else {
+    document.getElementById("next").addEventListener("click", function () {
+      if (S.i === QUESTIONS.length - 1) { S.screen = "final"; }
+      else { S.i++; resetQ(); }
+      render();
+      window.scrollTo(0, 0);
+    });
+  }
+}
+
+function fmt(n) { return String(n).replace(".", ","); }
+
+function resetQ() {
+  S.sel = []; S.checked = false; S.hidden = []; S.hintOn = false; S.armed = false; S.dead = []; S.note = ""; S.jq = false;
+}
+
+function jokerBar() {
+  function b(id, name, sub, on) {
+    var used = id === "fifty" ? (S.j.fifty >= 2 || S.hidden.length > 0) : S.j[id];
+    var label = on ? "активен" : used ? (id === "fifty" && S.j.fifty < 2 ? "ползван тук" : "използван") : sub;
+    return '<button type="button" class="jk' + (on ? " on" : "") + '" data-j="' + id + '"' + (S.checked || used ? " disabled" : "") + '>' + name + '<small>' + label + '</small></button>';
+  }
+  return '<div class="jokers">' + b("fifty", "50/50", "остават " + (2 - S.j.fifty), false) + b("hint", "Подсказка", "от урока", false) + b("second", "Втори шанс", "при грешка", S.armed) + '</div>';
+}
+
+function wireJokers() {
+  var q = QUESTIONS[S.i];
+  Array.prototype.forEach.call(app.querySelectorAll(".jk"), function (btn) {
+    btn.addEventListener("click", function () {
+      var id = btn.getAttribute("data-j");
+      if (S.checked) return;
+      if (id === "fifty") {
+        if (S.j.fifty >= 2 || S.hidden.length > 0) return;
+        S.j.fifty++;
+      } else {
+        if (S.j[id]) return;
+        S.j[id] = true;
+      }
+      S.jq = true;
+      if (id === "fifty") {
+        var wrongs = [0, 1, 2, 3].filter(function (k) { return q.c.indexOf(k) === -1; });
+        wrongs.sort(function () { return Math.random() - 0.5; });
+        var n = q.c.length > 1 ? 1 : 2;
+        S.hidden = wrongs.slice(0, n);
+        S.sel = S.sel.filter(function (k) { return S.hidden.indexOf(k) === -1; });
+        S.note = "50/50: " + (n === 2 ? "махнати са два грешни отговора." : "махнат е един грешен отговор.");
+      } else if (id === "hint") {
+        S.hintOn = true;
+      } else {
+        S.armed = true;
+        S.note = "Втори шанс е активен: ако сгрешиш, можеш да опиташ отново.";
+      }
+      renderQuiz();
+    });
+  });
+}
+
+function shareCard() {
+  if (!GAME_URL) return "";
+  return '<div class="card share"><div id="qr" class="qr" role="img" aria-label="QR код към играта"></div>' +
+    '<div class="sharetxt"><h2>Сканирай и играй</h2><p class="muted">Насочи камерата на телефона към кода, за да отвориш играта директно.</p><p class="url">' + GAME_URL + '</p></div></div>';
+}
+
+function drawQR() {
+  var el = document.getElementById("qr");
+  if (!el) return;
+  try {
+    new QRCode(el, { text: GAME_URL, width: 168, height: 168, colorDark: "#000000", colorLight: "#ffffff", correctLevel: QRCode.CorrectLevel.M });
+  } catch (e) { el.style.display = "none"; }
+}
+
+function isRight(q) {
+  if (S.sel.length !== q.c.length) return false;
+  return q.c.every(function (k) { return S.sel.indexOf(k) > -1; });
+}
+
+function renderFinal() {
+  var g = grade(S.pts);
+  var jnames = { fifty: "50/50", hint: "Подсказка", second: "Втори шанс" };
+  var usedJ = Object.keys(S.j).filter(function (k) { return S.j[k]; }).map(function (k) { return k === "fifty" && S.j.fifty > 1 ? jnames[k] + " ×" + S.j.fifty : jnames[k]; }).join(", ") || "няма";
+  var rev = S.wrong.map(function (k) {
+    var q = QUESTIONS[k];
+    var right = q.c.map(function (x) { return LETTERS[x] + ") " + esc(q.o[x]); }).join("<br>");
+    return '<li><b>' + (k + 1) + '. ' + esc(q.t) + '</b><span class="good">Верен отговор:</span><br>' + right + '</li>';
+  }).join("");
+  app.innerHTML =
+    '<div class="card">' +
+    '<div class="who"><span class="big" aria-hidden="true">' + AVATARS[S.av] + '</span><div><h1 style="margin:0">' + esc(S.name) + '</h1><span class="muted">Клас ' + esc(S.cls) + ' · номер ' + esc(S.num) + '</span></div></div>' +
+    '<div class="score">' +
+    '<div class="stat"><small>Резултат</small><strong>' + fmt(S.pts) + ' / ' + MAX + '</strong></div>' +
+    '<div class="stat grade"><small>Оценка · ' + gradeWord(g) + '</small><strong>' + g.toFixed(2).replace(".", ",") + '</strong></div>' +
+    '</div>' +
+    '<p class="muted">Използвани жокери: ' + usedJ + '</p>' +
+    (S.wrong.length ? '<h2>Грешни отговори</h2><ul class="rev">' + rev + '</ul>' : '<p><b>Всички отговори са верни. Браво!</b></p>') +
+    '<div class="actions"><button class="btn" id="again">Играй отново</button></div>' +
+    '</div>';
+  document.getElementById("again").addEventListener("click", function () {
+    S.screen = "start"; render(); window.scrollTo(0, 0);
+  });
+}
+
+render();
+</script>
+
+</body>
+</html>
